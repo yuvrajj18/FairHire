@@ -1,5 +1,7 @@
 # FairHire | Do referrals change who gets shortlisted?
 
+**[Open the interactive dashboard](https://yuvrajj18.github.io/FairHire/)**
+
 A reproducible AI safety project about unequal access to opportunities. Open **FairHire.html** in a browser to explore the results offline. The dashboard contains precomputed SQL summaries only. No account or API key is needed.
 
 ## Decision brief

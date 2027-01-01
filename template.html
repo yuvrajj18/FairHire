@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FairHire | Referral audit</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#172f2b;font:16px/1.5 system-ui,sans-serif}main,nav{width:min(1080px,92%);margin:auto}header{background:#133832;color:white}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}nav{padding:16px 0}strong{font-size:22px;letter-spacing:-1px}strong i{color:#a2edbb}small,label,button,select{font:600 13px system-ui}small{letter-spacing:1px}h1{font:normal clamp(34px,5vw,54px)/1.06 Georgia;margin:32px 0 12px;letter-spacing:-1.6px}p{margin:8px 0 20px;max-width:840px}section,article,details{background:white;border:1px solid #d9e2db;border-radius:14px;padding:20px;margin:15px 0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}article{margin:0}b{display:block;font-size:32px;letter-spacing:-1px;margin:6px 0;font-variant-numeric:tabular-nums}em{font:600 14px system-ui;color:#08715d}select,button{padding:10px;border:1px solid #aec2ba;border-radius:7px;background:white;color:inherit;cursor:pointer}input{accent-color:#116858;width:clamp(145px,21vw,305px);vertical-align:middle}button{background:#153e37;color:white}h2{font-size:20px;margin:0}h3{font-size:15px;margin:18px 0 6px}.track{height:15px;background:#eef1ed;border-radius:4px;overflow:hidden}.bar{height:100%;background:#147b6b}.line{display:grid;grid-template-columns:90px 1fr 60px;align-items:center;gap:10px;font-size:14px;margin:5px 0}.line:last-child .bar{background:#7059b2}.charts{display:grid;grid-template-columns:1fr 1fr;gap:35px}.note{background:#d9f2df;border:none}table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;white-space:nowrap}th,td{padding:10px;border-bottom:1px solid #eee}th:first-child,td:first-child{text-align:left}summary{cursor:pointer;font-weight:bold}footer{padding:12px 0 35px;font-size:13px}article span{font-size:14px} @media(max-width:720px){.charts,.grid{grid-template-columns:1fr;gap:10px}article{padding:12px}b{display:inline-block;margin:0 12px 0 0;font-size:25px}article span{display:block}section{padding:14px}nav small{font-size:10px}}
+</style>
+<header><nav><strong><i>◩</i> FairHire</strong><small>MODEL AUDIT &nbsp; / &nbsp; SYNTHETIC DATA</small></nav></header>
+<main><h1>Who gets missed when referrals count?</h1>
+<p>Two fictional groups have similar skills. Group A has easier access to referrals. Compare two models trained on past shortlists, one with referral data and one without.</p>
+<section class="row"><label>Model &nbsp; <select id="model"><option>Logistic regression</option><option>Gradient boosting</option></select></label>
+<label>Shortlist cutoff &nbsp; <input type="range" min="20" max="80" step="5" value="50" id="cut"> <output id="val"></output></label><button id="reset">Reset</button></section>
+<p>Each card shows the result <strong style="font-size:16px;letter-spacing:0">without referrals</strong> against the original model on the same 3,000 test cases.</p>
+<div id="cards" class="grid" aria-live="polite"></div>
+<section><div class="row"><h2>Group comparison</h2><select aria-label="Chart metric" id="metric"><option value="recall">Qualified applicants shortlisted</option><option value="selection_rate">All applicants shortlisted</option><option value="false_positive_rate">Unqualified applicants shortlisted</option></select></div>
+<div class="charts" id="charts"></div></section>
+<section class="note" id="insight"></section>
+<section><div class="row"><h2>Check the numbers</h2><button id="save">Export view ↓ CSV</button></div><div style="overflow:auto"><table><thead><tr><th>Inputs</th><th>Group</th><th>Applicants</th><th>Shortlisted</th><th>Qualified</th><th>Qualified &amp; missed</th><th>Recall</th></tr></thead><tbody id="body"></tbody></table></div></section>
+<details><summary>How to read this audit</summary>
+<p>We simulated 12,000 applicants. A referral was available to roughly 80% of A and 20% of B. Past reviewers rewarded referrals. Both models learned to predict those decisions from two assessment scores, with or without the referral flag. Neither saw group identity.</p>
+<p>We trained on 9,000 records and tested on 3,000. A separate simulated skill benchmark defines qualification. The cutoff is the minimum predicted chance of historical shortlisting, not job success.</p>
+<p>Recall is the share of qualified people shortlisted. The equal opportunity gap is the absolute difference in group recall, expressed in percentage points (pp). Accuracy counts decisions matching the benchmark. False positive rate is the share of unqualified people shortlisted.</p>
+<p>A small gap alone can hide many missed people. Results depend on our assumptions and a single split. This experiment cannot establish fairness in a real hiring process.</p></details>
+<footer>FairHire · Educational simulation · 12,000 records · Seed 42 · No personal data</footer></main>
+<script>
+const data=__METRICS__, $=id=>document.getElementById(id),pct=x=>(100*x).toFixed(1)+'%',pp=x=>(100*x).toFixed(1)+' pp';
+let rows;
+function render(){
+ $('val').textContent=$('cut').value+'%';
+ rows=data.filter(r=>r.model===$('model').value&&r.cutoff===$('cut').value/100);
+ const groups=[rows.slice(0,2),rows.slice(2)];
+ const stats=groups.map(([a,b])=>[pp(Math.abs(a.recall-b.recall)),a.qualified+b.qualified-a.hits-b.hits,pct((a.correct+b.correct)/(a.applicants+b.applicants))]);
+ $('cards').innerHTML=['Equal opportunity gap','Qualified applicants missed','Benchmark accuracy'].map((s,i)=>`<article><span>${s}</span><b>${stats[1][i]}</b><em>With referral &nbsp; ${stats[0][i]}</em></article>`).join('');
+ $('charts').innerHTML=groups.map(g=>`<div><h3>${g[0].features}</h3>`+g.map(r=>{let x=pct(r[$('metric').value]);return `<div class="line">Group ${r.cohort}<div class="track"><div class="bar" style="width:${x}"></div></div>${x}</div>`}).join('')+'</div>').join('');
+ const diff=stats[0][1]-stats[1][1], volume=rows[2].selected+rows[3].selected-rows[0].selected-rows[1].selected;
+ $('insight').textContent='Removing referral data changes the recall gap from '+stats[0][0]+' to '+stats[1][0]+'. Qualified applicants missed: '+stats[0][1]+' → '+stats[1][1]+' ('+(diff>0?diff+' fewer':diff<0?-diff+' more':'unchanged')+'). Shortlist size changes by '+(volume>0?'+':'')+volume+'.';
+ $('body').innerHTML=rows.map(r=>'<tr>'+[r.features,r.cohort,r.applicants,r.selected,r.qualified,r.qualified-r.hits,pct(r.recall)].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('');
+}
+for(let id of ['model','metric','cut']) $(id).oninput=render;
+$('reset').onclick=()=>{$('model').selectedIndex=$('metric').selectedIndex=0;$('cut').value=50;render()};
+$('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([[Object.keys(rows[0]),...rows.map(r=>Object.values(r))].map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='audit.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+render()
+</script></html>
